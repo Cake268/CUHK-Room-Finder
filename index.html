@@ -1,0 +1,219 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>CUHK 課室即時課表查詢｜2026–27 Sem 2（原型）</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+TC:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <!-- Top Header -->
+    <header class="topbar">
+      <div class="topbar-inner">
+        <div class="brand">
+          <div class="brand-mark" aria-hidden="true">CU</div>
+          <div class="brand-text">
+            <h1>CUHK 課室課表查詢</h1>
+            <p class="brand-sub">2026–2027 Term 2 · 互動原型</p>
+          </div>
+        </div>
+
+        <div class="topbar-actions">
+          <button type="button" class="btn btn-secondary btn-sm" id="btnMyCourses" title="查看已標記的課堂">
+            ★ 我的課表 <span class="saved-count" id="savedCount">0</span>
+          </button>
+          <span class="data-badge" id="dataBadge">示範資料（Mock Data）</span>
+          <button type="button" class="btn btn-secondary btn-sm hidden" id="btnResetData" title="清除已儲存的匯入資料並恢復示範資料">
+            清除儲存
+          </button>
+          <button type="button" class="btn btn-secondary btn-sm" id="btnTemplate" title="下載 CSV 範本">
+            下載範本
+          </button>
+          <label class="btn btn-primary btn-sm file-btn" for="importFile">
+            匯入 CSV / JSON
+          </label>
+          <input type="file" id="importFile" accept=".csv,.json" hidden />
+        </div>
+      </div>
+    </header>
+
+    <main class="main-content">
+      <!-- Global Search Bar (Independent, top of page) -->
+      <section class="global-search-card" aria-label="全校搜尋">
+        <div class="search-mode-bar">
+          <div class="search-mode-tabs" id="searchModeTabs" role="tablist" aria-label="搜尋類型">
+            <button type="button" class="mode-tab active" data-search-target="course" role="tab" aria-selected="true">課程</button>
+            <button type="button" class="mode-tab" data-search-target="instructor" role="tab" aria-selected="false">導師</button>
+            <button type="button" class="mode-tab" data-search-target="all" role="tab" aria-selected="false">全部</button>
+          </div>
+          <span class="search-mode-hint" id="searchModeHint">搜尋課程編號及名稱</span>
+        </div>
+        <div class="global-search-row">
+          <div class="global-search-input-wrap">
+            <span class="search-icon" aria-hidden="true">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                <circle cx="11" cy="11" r="8"></circle>
+                <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+              </svg>
+            </span>
+            <input
+              type="search"
+              id="searchInput"
+              class="global-search-input"
+              placeholder="搜尋全校課程編號或名稱（例：CSCI2100、Psychology）…"
+              autocomplete="off"
+            />
+            <button type="button" class="search-clear-btn hidden" id="searchClearBtn" aria-label="清除搜尋">✕</button>
+          </div>
+        </div>
+        <div class="search-scope-bar" id="searchScopeBar">
+          <span class="scope-hint" id="scopeHint">輸入關鍵字即可搜尋全校所有課程、導師及課室；如需收窄範圍，再於下方選擇星期、時間、教學樓或樓層。</span>
+          <div class="active-chips hidden" id="activeFilterChips"></div>
+        </div>
+      </section>
+
+      <!-- Control Panel -->
+      <section class="control-card" aria-label="篩選條件">
+        <div class="control-grid">
+          <!-- Day & Time -->
+          <div class="control-group time-group">
+            <label class="control-label" for="timeInput">
+              <span>星期與時間</span>
+              <span class="label-right">
+                <button type="button" class="mini-reset-btn hidden" id="resetDayTimeBtn">不限時間</button>
+                <strong class="time-readout" id="timeReadout">星期四 09:30</strong>
+              </span>
+            </label>
+            <div class="day-pills" id="dayPills" role="tablist" aria-label="選擇星期">
+              <!-- Populated by JS -->
+            </div>
+            <div class="time-row">
+              <input type="time" id="timeInput" class="input-control time-input" value="09:30" step="300" />
+              <input type="range" id="timeSlider" class="time-slider" min="480" max="1320" step="15" value="570" aria-label="時間滑桿" />
+            </div>
+            <div class="preset-row" id="timePresets" aria-label="常見上課時間">
+              <!-- Populated by JS -->
+            </div>
+          </div>
+
+          <!-- Building & Floor -->
+          <div class="control-group location-group">
+            <div class="field-pair">
+              <div>
+                <label class="control-label" for="buildingSelect">
+                  <span>教學樓</span>
+                  <button type="button" class="mini-reset-btn hidden" id="resetBuildingBtn">不限教學樓</button>
+                </label>
+                <select id="buildingSelect" class="input-control">
+                  <!-- Populated by JS -->
+                </select>
+              </div>
+              <div>
+                <span class="control-label">
+                  <span>樓層</span>
+                  <button type="button" class="mini-reset-btn hidden" id="resetFloorBtn">不限樓層</button>
+                </span>
+                <div class="floor-pills" id="floorPills" role="tablist" aria-label="選擇樓層">
+                  <!-- Populated by JS -->
+                </div>
+              </div>
+            </div>
+
+            <div class="filter-row" id="roomFilterRow">
+              <label class="toggle-chip">
+                <input type="checkbox" id="onlyAvailable" />
+                <span>只顯示空堂</span>
+              </label>
+              <span class="mode-note" id="modeNote">目前為課室樓層視圖</span>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Summary Bar -->
+      <section class="summary-bar" aria-live="polite">
+        <div class="summary-title">
+          <h2 id="viewHeading">康本國際學術園（YIA）· 5樓</h2>
+          <p id="viewSubheading">顯示星期四 09:30 的課室上課狀態</p>
+        </div>
+        <div class="stats-row" id="statsRow">
+          <div class="stat-pill">
+            <span class="stat-dot dot-all"></span>
+            <span id="statLabel1">總課室</span>
+            <strong id="statTotal">0</strong>
+          </div>
+          <div class="stat-pill" id="statPill2">
+            <span class="stat-dot dot-busy"></span>
+            <span id="statLabel2">上課中</span>
+            <strong id="statBusy">0</strong>
+          </div>
+          <div class="stat-pill" id="statPill3">
+            <span class="stat-dot dot-free"></span>
+            <span id="statLabel3">空堂</span>
+            <strong id="statFree">0</strong>
+          </div>
+        </div>
+      </section>
+
+      <!-- Classroom Grid (Floor view) -->
+      <section class="rooms-grid" id="roomsGrid" aria-label="課室列表">
+        <!-- Populated by JS -->
+      </section>
+
+      <!-- Global Search Results -->
+      <section class="search-results hidden" id="searchResults" aria-label="搜尋結果">
+        <!-- Populated by JS -->
+      </section>
+
+      <p class="empty-state hidden" id="emptyState">找不到符合條件的課室，請嘗試調整篩選或搜尋關鍵字。</p>
+
+      <!-- Toast / Import Status -->
+      <div class="toast hidden" id="toast" role="status" aria-live="polite"></div>
+    </main>
+
+    <!-- My Courses Modal -->
+    <div class="modal-backdrop hidden" id="myCoursesModal" role="dialog" aria-modal="true" aria-labelledby="myCoursesTitle">
+      <div class="modal-card modal-wide">
+        <div class="modal-header">
+          <div>
+            <p class="modal-eyebrow">已標記的個人課堂（自動儲存於本機瀏覽器）</p>
+            <h3 id="myCoursesTitle">★ 我的課表</h3>
+          </div>
+          <button type="button" class="icon-btn" id="myCoursesClose" aria-label="關閉">✕</button>
+        </div>
+        <div class="modal-body">
+          <div class="timeline-list" id="myCoursesList">
+            <!-- Populated by JS -->
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Room Day Schedule Modal -->
+    <div class="modal-backdrop hidden" id="roomModal" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+      <div class="modal-card">
+        <div class="modal-header">
+          <div>
+            <p class="modal-eyebrow" id="modalEyebrow">康本國際學術園 · 5樓</p>
+            <h3 id="modalTitle">YIA 501</h3>
+          </div>
+          <button type="button" class="icon-btn" id="modalClose" aria-label="關閉">✕</button>
+        </div>
+        <div class="modal-body">
+          <div class="modal-day-label" id="modalDayLabel">星期四全日課表</div>
+          <div class="timeline-list" id="modalTimeline">
+            <!-- Populated by JS -->
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script src="data.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
