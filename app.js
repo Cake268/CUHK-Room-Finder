@@ -1257,7 +1257,7 @@
   el.btnTemplate.addEventListener('click', downloadTemplate);
   el.importFile.addEventListener('change', (e) => handleImport(e.target.files[0]));
 
-  // Initial render (restore saved imported data, or auto-load bundled ./data.csv if present)
+  // Initial render (restore saved imported data, or load bundled data synchronously)
   el.savedCount.textContent = savedKeys.size;
   const saved = loadSessionsFromStorage();
   if (saved) {
@@ -1265,6 +1265,18 @@
     state.isMock = false;
     updateDataBadge();
     renderAll();
+  } else if (window.CUHK_BUNDLED_CSV) {
+    const parsed = normalizeSessionList(parseCSV(window.CUHK_BUNDLED_CSV));
+    if (parsed.length) {
+      state.sessions = parsed;
+      state.isMock = false;
+      el.dataBadge.textContent = `已載入內建課表（${parsed.length} 筆）`;
+      el.dataBadge.classList.add('is-real');
+      renderAll();
+    } else {
+      updateDataBadge();
+      renderAll();
+    }
   } else {
     updateDataBadge();
     renderAll();
